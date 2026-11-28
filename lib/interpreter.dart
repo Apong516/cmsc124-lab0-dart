@@ -5,10 +5,72 @@ import 'runtime_error.dart';
 import 'stmt.dart';
 import 'token.dart';
 
-class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
-  Environment _environment = Environment();
+/// Interface for both native functions and user-defined Smooth33 functions.
+abstract class S33Callable {
+  int get arity;
+  Object? call(Interpreter interpreter, List<Object?> arguments);
+}
 
-  /// Public entry point to execute a list of statements (Lab 4+).
+/// Control-flow exception used to unwind the call stack on `return`.
+class ReturnException implements Exception {
+  final Object? value;
+  ReturnException(this.value);
+}
+
+/// Built-in native `clock()` function returning seconds since Unix epoch.
+class _ClockNative implements S33Callable {
+  @override
+  int get arity => 0;
+
+  @override
+  Object? call(Interpreter interpreter, List<Object?> arguments) {
+    return DateTime.now().millisecondsSinceEpoch / 1000.0;
+  }
+
+  @override
+  String toString() => '<native fn>';
+}
+
+/// User-defined `def` function with lexical closure capture.
+class S33Function implements S33Callable {
+  final FunctionStmt _declaration;
+  final Environment _closure;
+
+  S33Function(this._declaration, this._closure);
+
+  @override
+  int get arity => _declaration.params.length;
+
+  @override
+  Object? call(Interpreter interpreter, List<Object?> arguments) {
+    final Environment environment = Environment(_closure);
+    for (int i = 0; i < _declaration.params.length; i++) {
+      environment.define(_declaration.params[i].lexeme, arguments[i]);
+    }
+
+    try {
+      interpreter.executeBlock(_declaration.body, environment);
+    } on ReturnException catch (returnValue) {
+      return returnValue.value;
+    }
+
+    return null; // Implicit nil return when no `return` statement executes
+  }
+
+  @override
+  String toString() => '<fn ${_declaration.name.lexeme}>';
+}
+
+class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
+  final Environment globals = Environment();
+  late Environment _environment;
+
+  Interpreter() {
+    _environment = globals;
+    globals.define('clock', _ClockNative());
+  }
+
+  /// Public entry point to execute a list of statements (Lab 4 & Lab 5).
   void interpret(List<Stmt> statements) {
     for (final Stmt statement in statements) {
       _execute(statement);
@@ -24,7 +86,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     stmt.accept(this);
   }
 
-  void _executeBlock(List<Stmt> statements, Environment environment) {
+  void executeBlock(List<Stmt> statements, Environment environment) {
     final Environment previous = _environment;
     try {
       _environment = environment;
@@ -55,7 +117,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitBlockStmt(BlockStmt stmt) {
-    _executeBlock(stmt.statements, Environment(_environment));
+    executeBlock(stmt.statements, Environment(_environment));
   }
 
   @override
@@ -70,12 +132,43 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
+  void visitFunctionStmt(FunctionStmt stmt) {
+    final S33Function function = S33Function(stmt, _environment);
+    _environment.define(stmt.name.lexeme, function);
+  }
+
+  @override
+  void visitIfStmt(IfStmt stmt) {
+    if (_isTruthy(evaluate(stmt.condition))) {
+      _execute(stmt.thenBranch);
+    } else if (stmt.elseBranch != null) {
+      _execute(stmt.elseBranch!);
+    }
+  }
+
+  @override
+  void visitReturnStmt(ReturnStmt stmt) {
+    Object? value;
+    if (stmt.value != null) {
+      value = evaluate(stmt.value!);
+    }
+    throw ReturnException(value);
+  }
+
+  @override
   void visitVarStmt(VarStmt stmt) {
     Object? value;
     if (stmt.initializer != null) {
       value = evaluate(stmt.initializer!);
     }
     _environment.define(stmt.name.lexeme, value);
+  }
+
+  @override
+  void visitWhileStmt(WhileStmt stmt) {
+    while (_isTruthy(evaluate(stmt.condition))) {
+      _execute(stmt.body);
+    }
   }
 
   // --- Expression Visitors ---
@@ -197,6 +290,29 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
       default:
         return null;
     }
+  }
+
+  @override
+  Object? visitCallExpr(Call expr) {
+    final Object? callee = evaluate(expr.callee);
+
+    final List<Object?> arguments = [];
+    for (final Expr argument in expr.arguments) {
+      arguments.add(evaluate(argument));
+    }
+
+    if (callee is! S33Callable) {
+      throw RuntimeError(expr.paren, 'Can only call functions and classes.');
+    }
+
+    if (arguments.length != callee.arity) {
+      throw RuntimeError(
+        expr.paren,
+        'Expected ${callee.arity} arguments but got ${arguments.length}.',
+      );
+    }
+
+    return callee.call(this, arguments);
   }
 
   /// Truthiness rule: only `false` and `nil` (`null`) are falsey.
