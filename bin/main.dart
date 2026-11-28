@@ -27,7 +27,7 @@ void main(List<String> args) {
   }
 }
 
-/// Executes a full Smooth33 program (Lab 4+: `./run <file>`).
+/// Executes a full Smooth33 program (Lab 4 & Lab 5: `./run <file>`).
 void runProgram(String path) {
   File file = File(path);
   if (!file.existsSync()) {
@@ -115,7 +115,7 @@ void runFlagFile(String flag, String path) {
   }
 }
 
-/// Interactive REPL supporting both statements (`let`, `dump`, `{ ... }`) and bare expressions.
+/// Interactive REPL supporting statements (`def`, `let`, `if`, `while`, `for`, `dump`, `{ ... }`) and bare expressions.
 void runRepl() {
   while (true) {
     stdout.write("> ");
@@ -132,7 +132,14 @@ void runRepl() {
     bool looksLikeStmt = trimmed.endsWith(';') ||
         trimmed.endsWith('}') ||
         trimmed.startsWith('let ') ||
-        trimmed.startsWith('dump ');
+        trimmed.startsWith('dump ') ||
+        trimmed.startsWith('def ') ||
+        trimmed.startsWith('if ') ||
+        trimmed.startsWith('if(') ||
+        trimmed.startsWith('while ') ||
+        trimmed.startsWith('while(') ||
+        trimmed.startsWith('for ') ||
+        trimmed.startsWith('for(');
 
     try {
       if (looksLikeStmt) {
