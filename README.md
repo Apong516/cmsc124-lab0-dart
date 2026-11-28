@@ -7,61 +7,32 @@
 
 ## Overview
 
-Smooth33 is a domain-specific programming language for procedural 3D animation. It is designed to let users describe what they want to happen in a 3D scene using simple, human-readable, animation-oriented programming constructs.
-
-Rather than requiring users to manually configure every animation step or directly manipulate Blender's Python API, Smooth33 focuses on describing objects, time, state changes, transitions, reusable behaviors and events.
-
-Smooth33 follows a timeline-first programming model, where time is treated as a fundamental part of animation. Users can express actions such as moving an object over a specified number of frames, defining reusable animation behaviors, and triggering actions when events occur.
-
-The goal of Smooth33 is to make procedural animation code understandable even to users with limited programming experience. Its syntax is intentionally designed around concepts familiar to people who think about animation: what exists, what happens, when it happens, and how long it takes.
-
-Smooth33 is intended to serve as a higher-level abstraction over Blender animation operations rather than as a replacement for Blender itself.
+Smooth33 is a domain-specific programming language for procedural 3D animation designed to let users describe what happens in a 3D scene using readable, timeline-first constructs rather than low-level Blender Python API calls. Built around objects, frame and second durations, state transitions, reusable behaviors, and events, it allows animators and programmers to express motion and timing directly in source code. Smooth33 serves as a high-level abstraction layer over Blender animation operations rather than a replacement for Blender itself.
 
 ## Host language and build
 
 - Host language: Dart 3.5.0
 - Version metadata: `pubspec.yaml`
 - Build: `./build.sh`
-- A fresh clone requires Dart 3.5.0 or a compatible Dart SDK version.
+- A fresh clone requires Dart 3.5.0 or a compatible Dart SDK version. Running `./build.sh` compiles the interpreter executable to `build/interpreter`.
 
 ## Running it
 
-| Command                   | What it does                                                              |
-| ------------------------- | ------------------------------------------------------------------------- |
-| `./run <file>`            | Executes a program. Available from Lab 4.                                 |
-| `./run --tokenize <file>` | Prints the token stream.                                                  |
-| `./run --parse <file>`    | Parses expressions and prints their AST representation.                   |
-| `./run --eval <file>`     | Evaluates each expression and prints its value. Available in a later lab. |
-| `./run`                   | Starts the REPL.                                                          |
+| Command                   | What it does                                            |
+| ------------------------- | ------------------------------------------------------- |
+| `./run <file>`            | Executes a program. Available from Lab 4.               |
+| `./run --tokenize <file>` | Prints the token stream.                                |
+| `./run --parse <file>`    | Parses expressions and prints their AST representation. |
+| `./run --eval <file>`     | Evaluates each expression and prints its value.         |
+| `./run`                   | Starts the interactive REPL.                            |
 
-For Lab 1, the primary command is:
-
-```text
-./run --tokenize <file>
-```
-
-### Exit codes
-
-- `0` — Successful execution
-- `65` — Lexical or syntax error
-- `70` — Runtime error
+Exit codes: `0` on successful execution, `65` on lexical or syntax error (static error before execution), `70` on runtime error during evaluation.
 
 ## File extension
 
-Smooth33 source files use the `.s33` extension. The extension must match the `ext` field used in the test manifests.
+`.s33` (Matches the `ext` field in every `tests/lab*/manifest.json`.)
 
 ## Lexical structure
-
-The Smooth33 scanner reads source code from left to right and groups characters into tokens.
-
-Each token contains:
-
-- token type
-- lexeme
-- literal value, when applicable
-- source line number
-
-The scanner processes the input character by character and uses lookahead when necessary to distinguish multi-character operators and literals.
 
 ### Keywords
 
@@ -102,267 +73,86 @@ The scanner processes the input character by character and uses lookahead when n
 | `material` | Material datablock keyword.                                         |
 | `parent`   | Parent relationship action.                                         |
 | `unparent` | Unparent action.                                                    |
-
-Keywords are recognized separately from identifiers.
-
-For example:
-
-```text
-object Cube move
-```
-
-`object` and `move` are recognized as keywords, while `Cube` is recognized as an identifier.
+| `dump`     | Inspects and outputs object or expression state.                    |
 
 ### Operators
 
-| Operator | Category      | Operands | Associativity | Precedence |
-| -------- | ------------- | -------- | ------------- | ---------- |
-| `->`     | interpolation | binary   | right         | 1          |
-| `=`      | assignment    | binary   | right         | 2          |
-| `==`     | equality      | binary   | left          | 3          |
-| `!=`     | equality      | binary   | left          | 3          |
-| `<`      | comparison    | binary   | left          | 4          |
-| `<=`     | comparison    | binary   | left          | 4          |
-| `>`      | comparison    | binary   | left          | 4          |
-| `>=`     | comparison    | binary   | left          | 4          |
-| `+`      | arithmetic    | binary   | left          | 5          |
-| `-`      | arithmetic    | binary   | left          | 5          |
-| `*`      | arithmetic    | binary   | left          | 6          |
-| `/`      | arithmetic    | binary   | left          | 6          |
-| `..`     | range         | binary   | left          | 7          |
+| Operator | Category            | Operands | Associativity | Precedence |
+| -------- | ------------------- | -------- | ------------- | ---------- |
+| `->`     | interpolation       | binary   | right         | 1          |
+| `=`      | assignment          | binary   | right         | 2          |
+| `\|\|`   | logical             | binary   | left          | 3          |
+| `&&`     | logical             | binary   | left          | 4          |
+| `==`     | equality            | binary   | left          | 5          |
+| `!=`     | equality            | binary   | left          | 5          |
+| `<`      | comparison          | binary   | left          | 6          |
+| `<=`     | comparison          | binary   | left          | 6          |
+| `>`      | comparison          | binary   | left          | 6          |
+| `>=`     | comparison          | binary   | left          | 6          |
+| `+`      | arithmetic          | binary   | left          | 7          |
+| `-`      | arithmetic          | binary   | left          | 7          |
+| `*`      | arithmetic          | binary   | left          | 8          |
+| `/`      | arithmetic          | binary   | left          | 8          |
+| `%`      | arithmetic          | binary   | left          | 8          |
+| `!`      | logical             | unary    | right         | 9          |
+| `-`      | arithmetic negation | unary    | right         | 9          |
+| `..`     | range               | binary   | left          | 10         |
 
-### Additional punctuation and Week 3 operators
+Additional punctuation and timeline operators:
 
-| Symbol | Token        | Purpose                        |
-| ------ | ------------ | ------------------------------ |
-| `:`    | `COLON`      | Property target binding        |
-| `@+`   | `ATPLUS`     | Relative frame offset forward  |
-| `@-`   | `ATMINUS`    | Relative frame offset backward |
-| `(`    | `LEFTPAREN`  | Grouping delimiter             |
-| `)`    | `RIGHTPAREN` | Grouping delimiter             |
-| `{`    | `LEFTBRACE`  | Block delimiter                |
-| `}`    | `RIGHTBRACE` | Block delimiter                |
-| `,`    | `COMMA`      | Separator                      |
-| `.`    | `DOT`        | Property/member access         |
-| `;`    | `SEMICOLON`  | Statement delimiter            |
+- `:` (`COLON`) — Property target binding (e.g., `Cube:location.x`)
+- `@+` (`ATPLUS`) — Relative frame offset forward (e.g., `@+ 10f`)
+- `@-` (`ATMINUS`) — Relative frame offset backward (e.g., `@- 5f`)
+- `(` / `)` (`LEFTPAREN` / `RIGHTPAREN`) — Grouping delimiters
+- `{` / `}` (`LEFTBRACE` / `RIGHTBRACE`) — Block delimiters
+- `,` (`COMMA`) — Argument/item separator
+- `.` (`DOT`) — Property/member access
+- `;` (`SEMICOLON`) — Statement delimiter
 
-## Literals
+### Literals
 
-| Kind           | Syntax               | Meaning                                 |
-| -------------- | -------------------- | --------------------------------------- |
-| number         | `12`, `3.14`         | Numeric value                           |
-| frame duration | `30f`                | Duration or position measured in frames |
-| time duration  | `3.5s`               | Duration measured in seconds            |
-| frame rate     | `24fps`, `60fps`     | Integer FPS value                       |
-| angle degree   | `180deg`, `90.5deg`  | Angle measured in degrees               |
-| color hex      | `#FF5733`, `#00F`    | Hexadecimal color value                 |
-| string         | `"Cube"`, `"Sphere"` | String value                            |
-| boolean        | `true`, `false`      | Boolean value                           |
-| nil            | `nil`                | Absence of a value                      |
+| Kind           | Syntax               | Produces                                                    |
+| -------------- | -------------------- | ----------------------------------------------------------- |
+| number         | `12`, `3.14`         | Double-precision floating-point number (`double`)           |
+| frame duration | `30f`, `10f`         | Integer frame count (`int` / `S33FrameDuration`)            |
+| time duration  | `3.5s`, `2s`         | Duration in seconds (`double` / `S33TimeDuration`)          |
+| frame rate     | `24fps`, `60fps`     | Integer FPS rate (`int` / `S33FrameRate`)                   |
+| angle degree   | `180deg`, `90.5deg`  | Angle in degrees (`double` / `S33AngleDegree`)              |
+| color hex      | `#FF5733`, `#00F`    | 3-digit or 6-digit hexadecimal color string (`S33ColorHex`) |
+| string         | `"Cube"`, `"Sphere"` | String value (`String`); multi-line strings supported       |
+| boolean        | `true`, `false`      | Boolean value (`bool`)                                      |
+| nil            | `nil`                | Absence of a value (`null`)                                 |
 
-### Frame durations
+### Identifiers
 
-Frame durations use the `f` suffix.
+- Start characters: ASCII letters (`a`–`z`, `A`–`Z`) or underscore (`_`).
+- Continue characters: ASCII letters (`a`–`z`, `A`–`Z`), digits (`0`–`9`), or underscore (`_`).
+- Case-sensitive: Yes (`Cube` and `cube` are distinct).
+- Reserved keywords cannot be used as identifiers.
 
-Examples:
+### Comments
 
-```text
-30f
-10f
-5f
-```
-
-The numeric portion represents an integer frame count.
-
-### Time durations
-
-Time durations use the `s` suffix.
-
-Examples:
-
-```text
-2.5s
-3s
-```
-
-### Angle degrees
-
-Angles use the `deg` suffix.
-
-Examples:
-
-```text
-180deg
-90.5deg
-```
-
-These are recognized as `ANGLEDEGREE` tokens.
-
-### Hexadecimal colors
-
-Smooth33 supports 3-digit and 6-digit hexadecimal color literals.
-
-Examples:
-
-```text
-#00F
-#FF5733
-```
-
-These are recognized as `COLORHEX` tokens.
-
-Only 3-digit and 6-digit hexadecimal forms are accepted.
-
-## Identifiers
-
-Identifiers begin with a letter or underscore.
-
-Subsequent characters may contain letters, digits, or underscores.
-
-Identifiers are case-sensitive.
-
-Keywords cannot be used as identifiers.
-
-Examples:
-
-```text
-Cube
-location
-position1
-_myObject
-```
-
-### Property target binding
-
-A colon (`:`) is used for property target binding.
-
-Example:
-
-```text
-Cube:location.x
-```
-
-The scanner recognizes the components as:
-
-```text
-IDENTIFIER   Cube
-COLON        :
-IDENTIFIER   location
-DOT          .
-IDENTIFIER   x
-```
-
-The scanner handles the lexical recognition of these components in Lab 1. Their complete semantic behavior belongs to later stages of the language.
-
-### Relative frame offsets
-
-Smooth33 supports relative frame offsets using:
-
-```text
-@+
-@-
-```
-
-Examples:
-
-```text
-@+ 10f
-@- 5f
-```
-
-`@+` represents a forward relative frame offset, while `@-` represents a backward relative frame offset.
-
-The offset operator and its frame duration are emitted as separate tokens.
-
-## Comments
-
-Line comments begin with //. The scanner ignores the rest of the line.
-
-Example:
-
-// Move the cube
-30f
-
-Block comments begin with /* and end with */. They may span multiple lines, and the scanner tracks newlines inside them for correct line numbering.
-
-Example:
-
-/* This is a
-   multi-line comment */
-30f
-
-Nested block comments are not supported. An unterminated block comment produces a lexical error.
+- Line comments: `//` (ignores all characters through the end of the line; may appear mid-line after code).
+- Block comments: `/* ... */` (may span multiple lines; newlines inside block comments increment line counters).
+- Nesting: Not supported. Unterminated block comments produce a lexical error (`exit 65`).
+- Harness note: `comment_prefix` in `tests/lab*/manifest.json` is set to `"//"`.
 
 ## Whitespace and termination
 
-- Whitespace is not significant.
-- Spaces and tabs are discarded by the scanner.
-- Newline characters are tracked for line numbering but are not emitted as tokens.
-- Semicolons are recognized as `SEMICOLON` tokens.
-- Curly braces are recognized as block delimiters.
-- Parentheses are recognized as grouping delimiters.
+- Whitespace significant: No. Spaces and tabs are discarded; newlines are tracked for line numbers and are not emitted as tokens.
+- Statement terminator: `;` (`SEMICOLON`) in full statements; in Lab 2 and Lab 3 expression files, each expression is evaluated per line/statement.
+- Block delimiters: Curly braces `{` and `}`.
+- Grouping delimiters: Parentheses `(` and `)`.
 
 ## Token output format
 
-The `--tokenize` command prints one token per line.
-
-The format is:
-
-```text
-Token(type=TOKEN_TYPE, lexeme="LEXEME", literal=LITERAL, line=LINE)
-```
-
-For tokens without a literal value, `literal=null` is printed.
-
-Example:
-
 ```text
 Token(type=KEYWORDOBJECT, lexeme="object", literal=null, line=1)
-Token(type=IDENTIFIER, lexeme="Cube", literal=null, line=1)
-Token(type=FRAMEDURATION, lexeme="30f", literal=30, line=2)
 ```
 
-### Week 3 tokenization example
-
-Given:
-
-```text
-// Durations & State Inspection
-30f 2.5s dump Cube
-
-// Angles and Colors
-180deg 90.5deg #FF5733 #00F
-
-// Property Binding & Frame Offsets
-Cube:location.x @+ 10f @- 5f
-```
-
-The scanner produces:
-
-```text
-Token(type=FRAMEDURATION, lexeme="30f", literal=30, line=2)
-Token(type=TIMEDURATION, lexeme="2.5s", literal=2.5, line=2)
-Token(type=KEYWORDDUMP, lexeme="dump", literal=null, line=2)
-Token(type=IDENTIFIER, lexeme="Cube", literal=null, line=2)
-Token(type=ANGLEDEGREE, lexeme="180deg", literal=180.0, line=5)
-Token(type=ANGLEDEGREE, lexeme="90.5deg", literal=90.5, line=5)
-Token(type=COLORHEX, lexeme="#FF5733", literal=#FF5733, line=5)
-Token(type=COLORHEX, lexeme="#00F", literal=#00F, line=5)
-Token(type=IDENTIFIER, lexeme="Cube", literal=null, line=8)
-Token(type=COLON, lexeme=":", literal=null, line=8)
-Token(type=IDENTIFIER, lexeme="location", literal=null, line=8)
-Token(type=DOT, lexeme=".", literal=null, line=8)
-Token(type=IDENTIFIER, lexeme="x", literal=null, line=8)
-Token(type=ATPLUS, lexeme="@+", literal=null, line=8)
-Token(type=FRAMEDURATION, lexeme="10f", literal=10, line=8)
-Token(type=ATMINUS, lexeme="@-", literal=null, line=8)
-Token(type=FRAMEDURATION, lexeme="5f", literal=5, line=8)
-Token(type=EOF, lexeme="", literal=null, line=8)
-```
+Each token prints on its own line with its enum `type`, exact source `lexeme`, parsed `literal` value (`null` when none applies), and 1-indexed `line` number. Frozen as of Lab 1; changes are recorded in the changelog.
 
 ## Grammar
-
-The parser uses recursive descent with separate functions for each precedence level. Operators at the same binary precedence level are parsed left-associatively.
 
 ```text
 expression → logicalOr ;
@@ -397,86 +187,78 @@ primary → BOOLEAN
 
 ## Parse output format
 
-The --parse command parses expressions and prints their Abstract Syntax Tree (AST) representation, with one output line per expression.
-
-For example, the expression 2 + 3 * 4 produces:
-
+```text
 (+ 2.0 (* 3.0 4.0))
+```
 
-Groupings are represented as (group expression), and numeric literals are printed with a decimal point, such as 2.0.
-
-Each source line is parsed independently. If a syntax error occurs, the parser reports it to standard error and continues checking subsequent lines. If any syntax error occurs, the program exits with code 65 and does not print AST output for the rejected file.
+- Groupings print as: `(group <expression>)`
+- Numbers print as: Floating-point values with a decimal point (e.g., `2.0`).
 
 ## Semantics
 
 ### Values and types
 
-[What runtime values exist, and how they are represented in the host language.]
+Smooth33 is dynamically typed. At runtime, values are represented in Dart using `Object?` with runtime type interrogation (`is`):
+
+- **Numbers:** Stored as Dart `double`.
+- **Strings:** Stored as Dart `String`.
+- **Booleans:** Stored as Dart `bool`.
+- **Nil:** Represented as Dart `null`.
+- **Smooth33 Domain Literals:** Represented by lightweight immutable value objects (or typed wrappers) preserving their unit and value: `FrameDuration` (`int` frames), `TimeDuration` (`double` seconds), `FrameRate` (`int` fps), `AngleDegree` (`double` degrees), and `ColorHex` (`String` normalized hex code).
 
 ### Value printing
 
-- Numbers: [e.g. 5 rather than 5.0]
-- Nil: [spelling]
-- Strings: [with or without quotes]
+- Numbers: Trailing `.0` is stripped so whole numbers print cleanly (e.g., `5.0` prints as `5`, while `3.14` prints as `3.14`).
+- Nil: Prints as `nil`.
+- Strings: Print without surrounding quotes (e.g., `"hello"` prints as `hello`).
+- Booleans: Print as `true` or `false`.
+- Smooth33 Domain Literals: Print with their canonical suffix/prefix (e.g., `30f`, `2.5s`, `24fps`, `180deg`, `#FF5733`).
 
 ### Truthiness
 
-[The complete rule. Which values are false in a condition; everything else is true.]
+Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and every other value is truthy** (including `0`, `0.0`, `""`, `0f`, and `0.0s`).
 
 ### Operator semantics
 
-- Arithmetic: [accepted operand types]
-- `+` on strings: [concatenation, error, or coercion]
-- Mixed types: [what happens]
-- Comparison: [accepted operand types]
-- Equality across types: [false, or an error]
-- Division by zero: [value produced, or runtime error]
+- **Evaluation order:** All binary operators evaluate their left operand completely before evaluating their right operand (left-to-right).
+- **Arithmetic (`-`, `*`, `/`, `%`):** Require both operands to be numbers (`double`); otherwise a runtime error is raised. Unary `-` requires a single number operand.
+- **`+` on strings and numbers:** Overloaded to add two numbers (`double + double`) or concatenate two strings (`String + String`). Passing one number and one string (e.g., `"a" + 1`) raises a runtime error (no implicit string coercion).
+- **Mixed types:** Arithmetic and comparison across mismatched types (such as `"a" - 1` or `"a" < 2`) raise a runtime error.
+- **Comparison (`<`, `<=`, `>`, `>=`):** Require both operands to be numbers (`double`) and return a `bool`.
+- **Equality across types (`==`, `!=`):** Works on any pair of values without raising a type error. Values of different types are never equal (`1 == "1"` evaluates to `false`; `nil == false` evaluates to `false`; `nil == nil` evaluates to `true`).
+- **Division by zero:** Dividing or taking modulo by zero (`x / 0` or `x % 0`) raises a runtime error (`Division by zero.`) and exits with code `70`.
 
 ### Scope and bindings
 
-- Redeclaration in the same scope: [allowed or an error]
-- Uninitialized variable holds: [value]
-- Shadowing: [behavior]
-- Undefined name: [static error with exit 65, or runtime error with exit 70]
+- Redeclaration in the same scope: [allowed or an error — Lab 4]
+- Uninitialized variable holds: [value — Lab 4]
+- Shadowing: [behavior — Lab 4]
+- Undefined name: [static error with exit 65, or runtime error with exit 70 — Lab 4]
 
 ### Control flow and functions
 
-- Logical operators return: [booleans, or the operand]
-- Dangling else binds to: [which if]
-- Closure capture of a loop variable: [per iteration, or shared]
-- Function with no return statement produces: [value]
-- Arity mismatch: [message and exit code]
+- Logical operators return: [booleans, or the operand — Lab 5]
+- Dangling else binds to: [which if — Lab 5]
+- Closure capture of a loop variable: [per iteration, or shared — Lab 5]
+- Function with no return statement produces: [value — Lab 5]
+- Arity mismatch: [message and exit code — Lab 5]
 
 ## Native functions
 
-| Name   | Arguments         | Returns | Notes     |
-| ------ | ----------------- | ------- | --------- |
-| [name] | [count and types] | [type]  | [caveats] |
+| Name           | Arguments         | Returns | Notes     |
+| -------------- | ----------------- | ------- | --------- |
+| [name — Lab 5] | [count and types] | [type]  | [caveats] |
 
 ## Errors and diagnostics
 
-The scanner reports lexical errors to standard error and includes the corresponding source line number.
+All errors are written to `stderr`. Static errors (lexical and syntax) are reported before execution begins and exit with code `65`. Runtime errors halt evaluation of the current expression, report the message with its source line number, exit with code `70` in file mode, and return to the prompt without crashing in REPL mode.
 
-The scanner continues processing the source after a lexical error in file mode so that additional errors can be detected.
-
-After scanning is complete, the program exits with code `65` if any lexical error occurred.
-
-In REPL mode, the error is reported and the scanner returns to the prompt.
-
-Examples of lexical errors include:
-
-- invalid characters
-- invalid operators
-- unterminated strings
-- invalid hexadecimal color lengths
-
-Example:
+Message format:
 
 ```text
-object @
+[line 1] Error: Unexpected character '@'.
+[line 2] Runtime error: Operands must be numbers.
 ```
-
-An invalid character is reported as a lexical error on the corresponding source line.
 
 | Failure       | Exit code |
 | ------------- | --------- |
@@ -494,99 +276,63 @@ An invalid character is reported as a lexical error on the corresponding source 
 | `tests/lab4` | Context   | inline  | none         |
 | `tests/lab5` | Functions | inline  | none         |
 
-### Lab 1 tests
-
-The Lab 1 scanner test suite currently contains 11 test cases covering:
-
-- keywords
-- identifiers
-- operators
-- numbers
-- frame durations
-- time durations
-- angles
-- hexadecimal colors
-- property target binding
-- relative frame offsets
-- comments
-- multiline input
-- empty input
-- invalid characters
-- invalid operators
-- lexical errors
-
-The Week 3 test case includes:
-
-- frame durations
-- time durations
-- `dump`
-- angle literals
-- hexadecimal colors
-- property target binding
-- relative frame offsets
+- **`tests/lab1`:** 11 sidecar test cases verifying keywords, identifiers, operators, numeric/duration/angle/hex literals, property binding (`:`), relative offsets (`@+`, `@-`), comments, multiline tracking, and lexical errors.
+- **`tests/lab2`:** 11 sidecar test cases verifying operator precedence, associativity, unary operators, grouping, Smooth33 literals, and syntax error recovery.
+- **`tests/lab3`:** Inline test cases verifying literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, truthiness with `!`, grouping, division by zero, type mismatch runtime errors, and static error exit codes.
 
 Run locally with:
 
 ```bash
+curl -sSL https://raw.githubusercontent.com/WhiteLicorice/cmsc-124-harness/v1.1/run_tests.py -o run_tests.py
 ./build.sh
 python3 run_tests.py tests/lab1
+python3 run_tests.py tests/lab2
+python3 run_tests.py tests/lab3
 ```
-
-The Lab 1 tests are also executed by the project's CI workflow.
 
 ## Sample code
 
-A sample Smooth33 source using the current lexical features:
-
 ```text
-object Cube
+// Arithmetic, precedence, and string concatenation
+2 + 3 * 4
+(2 + 3) * 4
+"Smooth" + "33"
 
-sequence Cube {
-    at 1
-    Cube:location.x = 0
-
-    at @+ 30f
-    Cube:location.x = 10
-}
-```
-
-Additional lexical examples:
-
-```text
+// Truthiness and cross-type equality
+!nil
+!0
+1 == "1"
 30f
-2.5s
-180deg
-90.5deg
-#FF5733
-#00F
-dump Cube
-Cube:location.x
-@+ 10f
-@- 5f
 ```
 
-The parser is implemented in Lab 2 and supports expression parsing with operator precedence, associativity, unary operators, grouping, and Smooth33-specific literals. The evaluator is developed in a later activity.
+Output:
+
+```text
+14
+20
+Smooth33
+true
+false
+false
+30f
+```
 
 ## Design rationale
 
-Smooth33 uses a timeline-first programming model because animation depends heavily on time, frames, durations, and state changes.
+Smooth33 uses a timeline-first model with dedicated literals (`30f`, `2.5s`, `180deg`, `#FF5733`) because procedural animation depends directly on frame counts, time durations, angles, and colors. Encoding these as first-class literals prevents unit confusion in scene descriptions.
 
-Animation-oriented literals such as frame durations (`30f`), time durations (`2.5s`), angles (`90deg`), and hexadecimal colors (`#FF5733`) allow common animation-related values to be represented directly in source code.
-
-The scanner uses character-by-character processing and lookahead rather than regular expressions. This makes multi-character operators and suffix-based literals explicit in the scanner implementation.
-
-The scanner also continues scanning after lexical errors in file mode so that multiple lexical errors can be detected in a single source file rather than stopping at the first error.
+For runtime evaluation in Dart, `Object?` provides uniform value storage across the visitor methods while allowing direct `is double`, `is String`, and `is bool` checks without boxing overhead for standard primitives. Stripping trailing `.0` during `stringify` keeps integer-valued expressions readable (`14` rather than `14.0`) while maintaining IEEE 754 `double` arithmetic internally. Disallowing implicit coercion on `+` (rejecting `"a" + 1`) and throwing a runtime error on division by zero catches animation math bugs early rather than silently propagating `NaN`, `Infinity`, or unintended strings into scene coordinates.
 
 ## Known limitations
 
-- The evaluator is not yet implemented.
-- Complete semantic behavior for property target binding is not yet implemented.
-- Complete semantic behavior for `dump` is not yet implemented.
-- Runtime behavior is not yet implemented.
-- Native functions are not yet defined.
+- Variables, state mutation, statements, and scope bindings (`let`, `object`, `sequence`, `dump`) are not yet executable (scheduled for Lab 4).
+- Control flow (`if`, `while`, `for`), user-defined functions (`def`), and native functions are not yet implemented (scheduled for Lab 5).
+- Blender Python code generation / live scene execution backend is not yet connected.
 
 ## Changelog
 
-| Activity | What changed in the language                                                                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lab 1    | Implemented the character-by-character lexical scanner with keywords, identifiers, numbers, strings, durations, operators, comments, line tracking, and lexical error handling. |
+| Activity | What changed in the language                                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lab 1    | Implemented the character-by-character lexical scanner with keywords, identifiers, numbers, strings, durations, angles, hex colors, operators, comments, line tracking, and lexical error handling (`--tokenize`).     |
+| Lab 2    | Implemented recursive-descent expression parsing with operator precedence, associativity, unary operators, grouping, Smooth33 literals, and AST printing (`--parse`).                                                  |
+| Lab 3    | Added expression evaluation (`--eval`), `Object?` runtime value representation, value printing rules, Lox-style truthiness, left-to-right operand evaluation, runtime type checks, and exit code `70` error reporting. |
