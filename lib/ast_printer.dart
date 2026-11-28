@@ -7,6 +7,11 @@ class AstPrinter implements ExprVisitor<String> {
   }
 
   @override
+  String visitAssignExpr(Assign expr) {
+    return _parenthesize("= ${expr.name.lexeme}", [expr.value]);
+  }
+
+  @override
   String visitBinaryExpr(Binary expr) {
     return _parenthesize(expr.operator.lexeme, [expr.left, expr.right]);
   }
@@ -31,6 +36,11 @@ class AstPrinter implements ExprVisitor<String> {
   @override
   String visitUnaryExpr(Unary expr) {
     return _parenthesize(expr.operator.lexeme, [expr.right]);
+  }
+
+  @override
+  String visitVariableExpr(Variable expr) {
+    return expr.name.lexeme;
   }
 
   String _parenthesize(String name, List<Expr> exprs) {

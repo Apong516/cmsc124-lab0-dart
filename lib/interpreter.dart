@@ -1,12 +1,39 @@
 // lib/interpreter.dart
 import 'ast.dart';
+import 'environment.dart';
 import 'runtime_error.dart';
+import 'stmt.dart';
 import 'token.dart';
 
-class Interpreter implements ExprVisitor<Object?> {
-  /// Public entry point to evaluate an expression AST node.
+class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
+  Environment _environment = Environment();
+
+  /// Public entry point to execute a list of statements (Lab 4+).
+  void interpret(List<Stmt> statements) {
+    for (final Stmt statement in statements) {
+      _execute(statement);
+    }
+  }
+
+  /// Public entry point to evaluate an expression AST node (Lab 3 & internal use).
   Object? evaluate(Expr expr) {
     return expr.accept(this);
+  }
+
+  void _execute(Stmt stmt) {
+    stmt.accept(this);
+  }
+
+  void _executeBlock(List<Stmt> statements, Environment environment) {
+    final Environment previous = _environment;
+    try {
+      _environment = environment;
+      for (final Stmt statement in statements) {
+        _execute(statement);
+      }
+    } finally {
+      _environment = previous;
+    }
   }
 
   /// Converts a runtime value into its canonical Smooth33 string representation.
@@ -22,6 +49,47 @@ class Interpreter implements ExprVisitor<Object?> {
     }
 
     return object.toString();
+  }
+
+  // --- Statement Visitors ---
+
+  @override
+  void visitBlockStmt(BlockStmt stmt) {
+    _executeBlock(stmt.statements, Environment(_environment));
+  }
+
+  @override
+  void visitDumpStmt(DumpStmt stmt) {
+    final Object? value = evaluate(stmt.expression);
+    print(stringify(value));
+  }
+
+  @override
+  void visitExpressionStmt(ExpressionStmt stmt) {
+    evaluate(stmt.expression);
+  }
+
+  @override
+  void visitVarStmt(VarStmt stmt) {
+    Object? value;
+    if (stmt.initializer != null) {
+      value = evaluate(stmt.initializer!);
+    }
+    _environment.define(stmt.name.lexeme, value);
+  }
+
+  // --- Expression Visitors ---
+
+  @override
+  Object? visitAssignExpr(Assign expr) {
+    final Object? value = evaluate(expr.value);
+    _environment.assign(expr.name, value);
+    return value;
+  }
+
+  @override
+  Object? visitVariableExpr(Variable expr) {
+    return _environment.get(expr.name);
   }
 
   @override
