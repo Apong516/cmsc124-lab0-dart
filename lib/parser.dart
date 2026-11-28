@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'ast.dart';
 import 'token.dart';
@@ -41,9 +40,7 @@ class Parser {
       List<Token> lineTokens = tokens.sublist(_current, end);
 
       // Give this expression its own EOF token with the correct line number.
-      int errorLine = end > _current
-          ? tokens[end - 1].line
-          : startingLine;
+      int errorLine = end > _current ? tokens[end - 1].line : startingLine;
 
       lineTokens.add(
         Token(TokenType.eof, '', null, errorLine),
@@ -67,6 +64,23 @@ class Parser {
 
   // Grammar Cascade (Stratified Precedence)
   Expr _expression() => _logicalOr();
+
+  Expr _assignment() {
+    Expr expr = _logicalOr();
+
+    if (_match([TokenType.equal])) {
+      Token equals = _previous();
+      Expr value = _assignment(); // Right-associative
+
+      if (expr is Variable) {
+        return Assign(expr.name, value);
+      }
+
+      _error(equals, "Invalid assignment target.");
+    }
+
+    return expr;
+  }
 
   Expr _logicalOr() {
     Expr expr = _logicalAnd();
