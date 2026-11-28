@@ -10,10 +10,11 @@ class Parser {
   final List<Token> tokens;
   int _current = 0;
   bool hadError = false;
+  bool _inFunction = false;
 
   Parser(this.tokens);
 
-  /// Lab 4+ entry point: parses a sequence of declarations and statements.
+  /// Lab 4 & 5 entry point: parses a sequence of declarations and statements.
   List<Stmt> parseStatements() {
     List<Stmt> statements = [];
     while (!_isAtEnd()) {
@@ -32,13 +33,11 @@ class Parser {
       int currentLine = _peek().line;
       try {
         Expr expr = _expression();
-        // If there are leftover tokens on the same line, report syntax error
         if (!_isAtEnd() && _peek().line == currentLine) {
           throw _error(_peek(), "Unexpected token '${_peek().lexeme}'.");
         }
         expressions.add(expr);
       } on _ParseError {
-        // Recover to the next line for multi-line expression files
         while (!_isAtEnd() && _peek().line == currentLine) {
           _advance();
         }
@@ -56,16 +55,48 @@ class Parser {
     }
   }
 
-  // --- Statements & Declarations (Lab 4) ---
+  // --- Declarations & Statements (Labs 4 & 5) ---
 
   Stmt? _declaration() {
     try {
+      if (_match([TokenType.keywordDef])) return _function("function");
       if (_match([TokenType.keywordLet])) return _varDeclaration();
       return _statement();
     } on _ParseError {
       _synchronize();
       return null;
     }
+  }
+
+  Stmt _function(String kind) {
+    Token name = _consume(TokenType.identifier, "Expect $kind name.");
+    _consume(TokenType.leftParen, "Expect '(' after $kind name.");
+
+    List<Token> parameters = [];
+    if (!_check(TokenType.rightParen)) {
+      do {
+        if (parameters.length >= 255) {
+          _error(_peek(), "Can't have more than 255 parameters.");
+        }
+        parameters.add(
+          _consume(TokenType.identifier, "Expect parameter name."),
+        );
+      } while (_match([TokenType.comma]));
+    }
+    _consume(TokenType.rightParen, "Expect ')' after parameters.");
+
+    _consume(TokenType.leftBrace, "Expect '{' before $kind body.");
+
+    bool previousInFunction = _inFunction;
+    _inFunction = true;
+    List<Stmt> body;
+    try {
+      body = _block();
+    } finally {
+      _inFunction = previousInFunction;
+    }
+
+    return FunctionStmt(name, parameters, body);
   }
 
   Stmt _varDeclaration() {
@@ -81,15 +112,97 @@ class Parser {
   }
 
   Stmt _statement() {
+    if (_match([TokenType.keywordFor])) return _forStatement();
+    if (_match([TokenType.keywordIf])) return _ifStatement();
     if (_match([TokenType.keywordDump])) return _dumpStatement();
+    if (_match([TokenType.keywordReturn])) return _returnStatement();
+    if (_match([TokenType.keywordWhile])) return _whileStatement();
     if (_match([TokenType.leftBrace])) return BlockStmt(_block());
     return _expressionStatement();
+  }
+
+  Stmt _forStatement() {
+    _consume(TokenType.leftParen, "Expect '(' after 'for'.");
+
+    Stmt? initializer;
+    if (_match([TokenType.semicolon])) {
+      initializer = null;
+    } else if (_match([TokenType.keywordLet])) {
+      initializer = _varDeclaration();
+    } else {
+      initializer = _expressionStatement();
+    }
+
+    Expr? condition;
+    if (!_check(TokenType.semicolon)) {
+      condition = _expression();
+    }
+    _consume(TokenType.semicolon, "Expect ';' after loop condition.");
+
+    Expr? increment;
+    if (!_check(TokenType.rightParen)) {
+      increment = _expression();
+    }
+    _consume(TokenType.rightParen, "Expect ')' after for clauses.");
+
+    Stmt body = _statement();
+
+    if (increment != null) {
+      body = BlockStmt([body, ExpressionStmt(increment)]);
+    }
+
+    condition ??= Literal(true);
+    body = WhileStmt(condition, body);
+
+    if (initializer != null) {
+      body = BlockStmt([initializer, body]);
+    }
+
+    return body;
+  }
+
+  Stmt _ifStatement() {
+    _consume(TokenType.leftParen, "Expect '(' after 'if'.");
+    Expr condition = _expression();
+    _consume(TokenType.rightParen, "Expect ')' after if condition.");
+
+    Stmt thenBranch = _statement();
+    Stmt? elseBranch;
+    if (_match([TokenType.keywordElse])) {
+      elseBranch = _statement();
+    }
+
+    return IfStmt(condition, thenBranch, elseBranch);
   }
 
   Stmt _dumpStatement() {
     Expr value = _expression();
     _consume(TokenType.semicolon, "Expect ';' after value.");
     return DumpStmt(value);
+  }
+
+  Stmt _returnStatement() {
+    Token keyword = _previous();
+    if (!_inFunction) {
+      _error(keyword, "Can't return from top-level code.");
+    }
+
+    Expr? value;
+    if (!_check(TokenType.semicolon)) {
+      value = _expression();
+    }
+
+    _consume(TokenType.semicolon, "Expect ';' after return value.");
+    return ReturnStmt(keyword, value);
+  }
+
+  Stmt _whileStatement() {
+    _consume(TokenType.leftParen, "Expect '(' after 'while'.");
+    Expr condition = _expression();
+    _consume(TokenType.rightParen, "Expect ')' after condition.");
+    Stmt body = _statement();
+
+    return WhileStmt(condition, body);
   }
 
   List<Stmt> _block() {
@@ -123,7 +236,7 @@ class Parser {
 
     if (_match([TokenType.equal])) {
       Token equals = _previous();
-      Expr value = _assignment(); // Right-associative
+      Expr value = _assignment();
 
       if (expr is Variable) {
         return Assign(expr.name, value);
@@ -219,7 +332,40 @@ class Parser {
       return Unary(operator, right);
     }
 
-    return _primary();
+    return _call();
+  }
+
+  Expr _call() {
+    Expr expr = _primary();
+
+    while (true) {
+      if (_match([TokenType.leftParen])) {
+        expr = _finishCall(expr);
+      } else {
+        break;
+      }
+    }
+
+    return expr;
+  }
+
+  Expr _finishCall(Expr callee) {
+    List<Expr> arguments = [];
+    if (!_check(TokenType.rightParen)) {
+      do {
+        if (arguments.length >= 255) {
+          _error(_peek(), "Can't have more than 255 arguments.");
+        }
+        arguments.add(_expression());
+      } while (_match([TokenType.comma]));
+    }
+
+    Token paren = _consume(
+      TokenType.rightParen,
+      "Expect ')' after arguments.",
+    );
+
+    return Call(callee, paren, arguments);
   }
 
   Expr _primary() {
@@ -310,6 +456,7 @@ class Parser {
         case TokenType.keywordFor:
         case TokenType.keywordWhile:
         case TokenType.keywordDef:
+        case TokenType.keywordReturn:
           return;
         default:
           break;

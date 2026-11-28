@@ -8,6 +8,7 @@ abstract class Expr {
 abstract class ExprVisitor<R> {
   R visitAssignExpr(Assign expr);
   R visitBinaryExpr(Binary expr);
+  R visitCallExpr(Call expr);
   R visitGroupingExpr(Grouping expr);
   R visitLiteralExpr(Literal expr);
   R visitUnaryExpr(Unary expr);
@@ -33,6 +34,17 @@ class Binary extends Expr {
 
   @override
   R accept<R>(ExprVisitor<R> visitor) => visitor.visitBinaryExpr(this);
+}
+
+class Call extends Expr {
+  final Expr callee;
+  final Token paren;
+  final List<Expr> arguments;
+
+  Call(this.callee, this.paren, this.arguments);
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) => visitor.visitCallExpr(this);
 }
 
 class Grouping extends Expr {
