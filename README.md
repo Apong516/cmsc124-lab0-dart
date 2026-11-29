@@ -20,11 +20,11 @@ Smooth33 is a domain-specific programming language for procedural 3D animation d
 
 | Command                   | What it does                                            |
 | ------------------------- | ------------------------------------------------------- |
-| `./run <file>`            | Executes a program. Available from Lab 4.               |
+| `./run <file>`            | Executes a full Smooth33 statement program (Lab 4+).    |
 | `./run --tokenize <file>` | Prints the token stream.                                |
 | `./run --parse <file>`    | Parses expressions and prints their AST representation. |
 | `./run --eval <file>`     | Evaluates each expression and prints its value.         |
-| `./run`                   | Starts the interactive REPL.                            |
+| `./run`                   | Starts the stateful interactive REPL.                   |
 
 Exit codes: `0` on successful execution, `65` on lexical or syntax error (static error before execution), `70` on runtime error during evaluation.
 
@@ -140,7 +140,7 @@ Additional punctuation and timeline operators:
 ## Whitespace and termination
 
 - Whitespace significant: No. Spaces and tabs are discarded; newlines are tracked for line numbers and are not emitted as tokens.
-- Statement terminator: `;` (`SEMICOLON`) in full statements; in Lab 2 and Lab 3 expression files, each expression is evaluated per line/statement.
+- Statement terminator: `;` (`SEMICOLON`) in full statements (`let`, `dump`, expression statements); in Lab 2 and Lab 3 expression files, each expression is evaluated per line/statement.
 - Block delimiters: Curly braces `{` and `}`.
 - Grouping delimiters: Parentheses `(` and `)`.
 
@@ -155,34 +155,52 @@ Each token prints on its own line with its enum `type`, exact source `lexeme`, p
 ## Grammar
 
 ```text
-expression → logicalOr ;
+program        → declaration* EOF ;
 
-logicalOr → logicalAnd ( "||" logicalAnd )* ;
+declaration    → varDecl
+               | statement ;
 
-logicalAnd → equality ( "&&" equality )* ;
+varDecl        → "let" IDENTIFIER ( "=" expression )? ";" ;
 
-equality → comparison ( ( "!=" | "==" ) comparison )* ;
+statement      → exprStmt
+               | dumpStmt
+               | block ;
 
-comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+exprStmt       → expression ";" ;
+dumpStmt       → "dump" expression ";" ;
+block          → "{" declaration* "}" ;
 
-term → factor ( ( "-" | "+" ) factor )* ;
+expression     → assignment ;
 
-factor → unary ( ( "/" | "*" | "%" ) unary )* ;
+assignment     → IDENTIFIER "=" assignment
+               | logicalOr ;
 
-unary → ( "!" | "-" ) unary | primary ;
+logicalOr      → logicalAnd ( "||" logicalAnd )* ;
 
-primary → BOOLEAN
-        | "nil"
-        | IDENTIFIER
-        | NUMBER
-        | STRING
-        | COLOR_HEX
-        | FRAME_DURATION
-        | TIME_DURATION
-        | ANGLE_DEGREE
-        | ANGLE_RADIAN
-        | FRAME_RATE
-        | "(" expression ")" ;
+logicalAnd     → equality ( "&&" equality )* ;
+
+equality       → comparison ( ( "!=" | "==" ) comparison )* ;
+
+comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+
+term           → factor ( ( "-" | "+" ) factor )* ;
+
+factor         → unary ( ( "/" | "*" | "%" ) unary )* ;
+
+unary          → ( "!" | "-" ) unary | primary ;
+
+primary        → BOOLEAN
+               | "nil"
+               | IDENTIFIER
+               | NUMBER
+               | STRING
+               | COLOR_HEX
+               | FRAME_DURATION
+               | TIME_DURATION
+               | ANGLE_DEGREE
+               | ANGLE_RADIAN
+               | FRAME_RATE
+               | "(" expression ")" ;
 ```
 
 ## Parse output format
@@ -230,10 +248,10 @@ Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and eve
 
 ### Scope and bindings
 
-- Redeclaration in the same scope: [allowed or an error — Lab 4]
-- Uninitialized variable holds: [value — Lab 4]
-- Shadowing: [behavior — Lab 4]
-- Undefined name: [static error with exit 65, or runtime error with exit 70 — Lab 4]
+- Redeclaration in the same scope: Allowed; re-executing `let x = ...;` in the same `Environment` overwrites the existing binding for `x` in that scope.
+- Uninitialized variable holds: `nil` (`null`) when declared without an initializer (`let x;`).
+- Shadowing: Allowed; declaring `let x = ...;` inside an inner `{ ... }` block creates a local binding that shadows outer scopes without mutating them, and is discarded upon exiting the block. Assigning `x = ...;` without `let` walks up the enclosing scope chain and mutates the nearest matching binding.
+- Undefined name: Runtime error with exit code `70` (`Undefined variable '<name>'.`) when reading or assigning to an undeclared variable. Invalid assignment targets (e.g., `1 + 2 = 3;`) fail at parse time with exit code `65` (`Invalid assignment target.`).
 
 ### Control flow and functions
 
@@ -251,13 +269,13 @@ Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and eve
 
 ## Errors and diagnostics
 
-All errors are written to `stderr`. Static errors (lexical and syntax) are reported before execution begins and exit with code `65`. Runtime errors halt evaluation of the current expression, report the message with its source line number, exit with code `70` in file mode, and return to the prompt without crashing in REPL mode.
+All errors are written to `stderr`. Static errors (lexical and syntax) are reported before execution begins and exit with code `65`. Runtime errors halt evaluation of the current program, report the message with its source line number, exit with code `70` in file mode, and return to the prompt without crashing in REPL mode.
 
 Message format:
 
 ```text
 [line 1] Error: Unexpected character '@'.
-[line 2] Runtime error: Operands must be numbers.
+[line 2] Runtime error: Undefined variable 'missingVar'.
 ```
 
 | Failure       | Exit code |
@@ -279,6 +297,7 @@ Message format:
 - **`tests/lab1`:** 11 sidecar test cases verifying keywords, identifiers, operators, numeric/duration/angle/hex literals, property binding (`:`), relative offsets (`@+`, `@-`), comments, multiline tracking, and lexical errors.
 - **`tests/lab2`:** 11 sidecar test cases verifying operator precedence, associativity, unary operators, grouping, Smooth33 literals, and syntax error recovery.
 - **`tests/lab3`:** Inline test cases verifying literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, truthiness with `!`, grouping, division by zero, type mismatch runtime errors, and static error exit codes.
+- **`tests/lab4`:** Inline test cases verifying `let` declarations (initialized and uninitialized `nil`), variable lookup, right-associative assignment (`=`), `dump` output formatting, `{ ... }` block lexical scoping, shadowing, outer-variable mutation, invalid assignment target syntax errors (`exit 65`), and undefined variable runtime errors (`exit 70`).
 
 Run locally with:
 
@@ -288,45 +307,53 @@ curl -sSL https://raw.githubusercontent.com/WhiteLicorice/cmsc-124-harness/v1.1/
 python3 run_tests.py tests/lab1
 python3 run_tests.py tests/lab2
 python3 run_tests.py tests/lab3
+python3 run_tests.py tests/lab4
 ```
 
 ## Sample code
 
 ```text
-// Arithmetic, precedence, and string concatenation
-2 + 3 * 4
-(2 + 3) * 4
-"Smooth" + "33"
+// Global declarations and state mutation
+let frames = 24;
+let label = "intro";
+let uninit;
 
-// Truthiness and cross-type equality
-!nil
-!0
-1 == "1"
-30f
+dump uninit;
+dump label + " @ " + "24f";
+
+{
+  // Inner lexical block: shadow `label` and mutate outer `frames`
+  let label = "outro";
+  frames = frames + 6;
+  dump label;
+  dump frames;
+}
+
+dump label;
+dump frames;
 ```
 
 Output:
 
 ```text
-14
-20
-Smooth33
-true
-false
-false
-30f
+nil
+intro @ 24f
+outro
+30
+intro
+30
 ```
 
 ## Design rationale
 
 Smooth33 uses a timeline-first model with dedicated literals (`30f`, `2.5s`, `180deg`, `#FF5733`) because procedural animation depends directly on frame counts, time durations, angles, and colors. Encoding these as first-class literals prevents unit confusion in scene descriptions.
 
-For runtime evaluation in Dart, `Object?` provides uniform value storage across the visitor methods while allowing direct `is double`, `is String`, and `is bool` checks without boxing overhead for standard primitives. Stripping trailing `.0` during `stringify` keeps integer-valued expressions readable (`14` rather than `14.0`) while maintaining IEEE 754 `double` arithmetic internally. Disallowing implicit coercion on `+` (rejecting `"a" + 1`) and throwing a runtime error on division by zero catches animation math bugs early rather than silently propagating `NaN`, `Infinity`, or unintended strings into scene coordinates.
+For runtime evaluation in Dart, `Object?` provides uniform value storage across both `ExprVisitor` and `StmtVisitor` while allowing direct `is double`, `is String`, and `is bool` checks without boxing overhead for standard primitives. Separating `parseStatements()` from `parseExpressions()` preserves backward compatibility with the standalone expression evaluation mode (`--eval`) from Lab 3 while supporting full semicolon-terminated statement programs (`./run <file>`) in Lab 4. Lexical scoping is modeled with linked `Environment` maps so inner blocks cleanly shadow outer declarations while still permitting controlled mutation of enclosing scene state.
 
 ## Known limitations
 
-- Variables, state mutation, statements, and scope bindings (`let`, `object`, `sequence`, `dump`) are not yet executable (scheduled for Lab 4).
-- Control flow (`if`, `while`, `for`), user-defined functions (`def`), and native functions are not yet implemented (scheduled for Lab 5).
+- Control flow (`if`, `else`, `while`, `for`), user-defined functions (`def`, `return`), closures, and native functions are not yet implemented (scheduled for Lab 5).
+- Domain-specific animation constructs (`object`, `behavior`, `sequence`, `at`, `bind`, `spawn`, `->`) are tokenized by the scanner but do not yet have statement/runtime execution semantics.
 - Blender Python code generation / live scene execution backend is not yet connected.
 
 ## Changelog
@@ -336,3 +363,4 @@ For runtime evaluation in Dart, `Object?` provides uniform value storage across 
 | Lab 1    | Implemented the character-by-character lexical scanner with keywords, identifiers, numbers, strings, durations, angles, hex colors, operators, comments, line tracking, and lexical error handling (`--tokenize`).     |
 | Lab 2    | Implemented recursive-descent expression parsing with operator precedence, associativity, unary operators, grouping, Smooth33 literals, and AST printing (`--parse`).                                                  |
 | Lab 3    | Added expression evaluation (`--eval`), `Object?` runtime value representation, value printing rules, Lox-style truthiness, left-to-right operand evaluation, runtime type checks, and exit code `70` error reporting. |
+| Lab 4    | Added statement execution (`./run <file>`), `StmtVisitor`, `let` variable declarations, `=` assignment, `dump` output statements, `{ ... }` lexical block scoping via `Environment`, and stateful REPL execution.      |
