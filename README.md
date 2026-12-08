@@ -115,21 +115,17 @@ object Cube move
 
 ### Operators
 
-| Operator | Category      | Operands | Associativity | Precedence |
-| -------- | ------------- | -------- | ------------- | ---------- |
-| `->`     | interpolation | binary   | right         | 1          |
-| `=`      | assignment    | binary   | right         | 2          |
-| `==`     | equality      | binary   | left          | 3          |
-| `!=`     | equality      | binary   | left          | 3          |
-| `<`      | comparison    | binary   | left          | 4          |
-| `<=`     | comparison    | binary   | left          | 4          |
-| `>`      | comparison    | binary   | left          | 4          |
-| `>=`     | comparison    | binary   | left          | 4          |
-| `+`      | arithmetic    | binary   | left          | 5          |
-| `-`      | arithmetic    | binary   | left          | 5          |
-| `*`      | arithmetic    | binary   | left          | 6          |
-| `/`      | arithmetic    | binary   | left          | 6          |
-| `..`     | range         | binary   | left          | 7          |
+
+| Precedence | Operators | Associativity |
+|---|---|---|
+| 1 (lowest) | `||` | Left |
+| 2 | `&&` | Left |
+| 3 | `==`, `!=` | Left |
+| 4 | `>`, `>=`, `<`, `<=` | Left |
+| 5 | `+`, `-` | Left |
+| 6 | `*`, `/`, `%` | Left |
+| 7 (highest) | `!`, unary `-` | Right / Prefix |
+
 
 ### Additional punctuation and Week 3 operators
 
