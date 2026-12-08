@@ -1,0 +1,4 @@
+let score = 10;
+score = 30;
+dump score;
+// expect: 30

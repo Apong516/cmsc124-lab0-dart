@@ -296,7 +296,7 @@ Message format:
 
 - **`tests/lab1`:** 11 sidecar test cases verifying keywords, identifiers, operators, numeric/duration/angle/hex literals, property binding (`:`), relative offsets (`@+`, `@-`), comments, multiline tracking, and lexical errors.
 - **`tests/lab2`:** 11 sidecar test cases verifying operator precedence, associativity, unary operators, grouping, Smooth33 literals, and syntax error recovery.
-- **`tests/lab3`:** Inline test cases verifying literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, truthiness with `!`, grouping, division by zero, type mismatch runtime errors, and static error exit codes.
+- **`tests/lab3`:** 14 inline test cases covering literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, logical NOT and truthiness, short-circuit evaluation of `&&` and `||`, grouping, runtime errors, and static errors.
 - **`tests/lab4`:** Inline test cases verifying `let` declarations (initialized and uninitialized `nil`), variable lookup, right-associative assignment (`=`), `dump` output formatting, `{ ... }` block lexical scoping, shadowing, outer-variable mutation, invalid assignment target syntax errors (`exit 65`), and undefined variable runtime errors (`exit 70`).
 
 Run locally with:

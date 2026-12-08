@@ -1,0 +1,6 @@
+let name = "Smooth33";
+let age = 24;
+dump name;
+dump age;
+// expect: Smooth33
+// expect: 24

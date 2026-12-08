@@ -1,0 +1,13 @@
+let value = 100;
+{
+  let value = 200;
+  {
+    let value = 300;
+    dump value;
+  }
+  dump value;
+}
+dump value;
+// expect: 300
+// expect: 200
+// expect: 100

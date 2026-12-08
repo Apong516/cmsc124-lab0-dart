@@ -11,46 +11,69 @@ class Parser {
   int _current = 0;
   bool hadError = false;
 
+  // Used to prevent Lab 2 and Lab 3 expressions from crossing lines.
+  int? _expressionLine;
+
   Parser(this.tokens);
 
   /// Lab 4+ entry point: parses a sequence of declarations and statements.
   List<Stmt> parseStatements() {
     List<Stmt> statements = [];
+
     while (!_isAtEnd()) {
       Stmt? stmt = _declaration();
+
       if (stmt != null) {
         statements.add(stmt);
       }
     }
+
     return statements;
   }
 
-  /// Lab 2 & 3 entry point: parses standalone expressions line-by-line / sequentially.
+  /// Lab 2 & 3 entry point: parses standalone expressions line by line.
   List<Expr> parseExpressions() {
     List<Expr> expressions = [];
+
     while (!_isAtEnd()) {
       int currentLine = _peek().line;
+      _expressionLine = currentLine;
+
       try {
         Expr expr = _expression();
-        // If there are leftover tokens on the same line, report syntax error
+
+        // Reject leftover tokens on the same line.
         if (!_isAtEnd() && _peek().line == currentLine) {
-          throw _error(_peek(), "Unexpected token '${_peek().lexeme}'.");
+          throw _error(
+            _peek(),
+            "Unexpected token '${_peek().lexeme}'.",
+          );
         }
+
         expressions.add(expr);
       } on _ParseError {
-        // Recover to the next line for multi-line expression files
+        // Recover to the next line after a syntax error.
         while (!_isAtEnd() && _peek().line == currentLine) {
           _advance();
         }
       }
+
+      _expressionLine = null;
     }
+
     return expressions;
   }
 
   /// Single-expression helper preserved for compatibility.
   Expr? parse() {
     try {
-      return _expression();
+      Expr expr = _expression();
+
+      if (!_isAtEnd()) {
+        throw _error(_peek(), "Expect end of expression.");
+      }
+
+      return expr;
     } on _ParseError {
       return null;
     }
@@ -60,7 +83,10 @@ class Parser {
 
   Stmt? _declaration() {
     try {
-      if (_match([TokenType.keywordLet])) return _varDeclaration();
+      if (_match([TokenType.keywordLet])) {
+        return _varDeclaration();
+      }
+
       return _statement();
     } on _ParseError {
       _synchronize();
@@ -69,26 +95,45 @@ class Parser {
   }
 
   Stmt _varDeclaration() {
-    Token name = _consume(TokenType.identifier, "Expect variable name.");
+    Token name = _consume(
+      TokenType.identifier,
+      "Expect variable name.",
+    );
 
     Expr? initializer;
+
     if (_match([TokenType.equal])) {
       initializer = _expression();
     }
 
-    _consume(TokenType.semicolon, "Expect ';' after variable declaration.");
+    _consume(
+      TokenType.semicolon,
+      "Expect ';' after variable declaration.",
+    );
+
     return VarStmt(name, initializer);
   }
 
   Stmt _statement() {
-    if (_match([TokenType.keywordDump])) return _dumpStatement();
-    if (_match([TokenType.leftBrace])) return BlockStmt(_block());
+    if (_match([TokenType.keywordDump])) {
+      return _dumpStatement();
+    }
+
+    if (_match([TokenType.leftBrace])) {
+      return BlockStmt(_block());
+    }
+
     return _expressionStatement();
   }
 
   Stmt _dumpStatement() {
     Expr value = _expression();
-    _consume(TokenType.semicolon, "Expect ';' after value.");
+
+    _consume(
+      TokenType.semicolon,
+      "Expect ';' after value.",
+    );
+
     return DumpStmt(value);
   }
 
@@ -97,18 +142,28 @@ class Parser {
 
     while (!_check(TokenType.rightBrace) && !_isAtEnd()) {
       Stmt? stmt = _declaration();
+
       if (stmt != null) {
         statements.add(stmt);
       }
     }
 
-    _consume(TokenType.rightBrace, "Expect '}' after block.");
+    _consume(
+      TokenType.rightBrace,
+      "Expect '}' after block.",
+    );
+
     return statements;
   }
 
   Stmt _expressionStatement() {
     Expr expr = _expression();
-    _consume(TokenType.semicolon, "Expect ';' after expression.");
+
+    _consume(
+      TokenType.semicolon,
+      "Expect ';' after expression.",
+    );
+
     return ExpressionStmt(expr);
   }
 
@@ -123,13 +178,16 @@ class Parser {
 
     if (_match([TokenType.equal])) {
       Token equals = _previous();
-      Expr value = _assignment(); // Right-associative
+      Expr value = _assignment();
 
       if (expr is Variable) {
         return Assign(expr.name, value);
       }
 
-      _error(equals, "Invalid assignment target.");
+      throw _error(
+        equals,
+        "Invalid assignment target.",
+      );
     }
 
     return expr;
@@ -141,6 +199,7 @@ class Parser {
     while (_match([TokenType.orOr])) {
       Token operator = _previous();
       Expr right = _logicalAnd();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -153,6 +212,7 @@ class Parser {
     while (_match([TokenType.andAnd])) {
       Token operator = _previous();
       Expr right = _equality();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -162,9 +222,13 @@ class Parser {
   Expr _equality() {
     Expr expr = _comparison();
 
-    while (_match([TokenType.bangEqual, TokenType.equalEqual])) {
+    while (_match([
+      TokenType.bangEqual,
+      TokenType.equalEqual,
+    ])) {
       Token operator = _previous();
       Expr right = _comparison();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -182,6 +246,7 @@ class Parser {
     ])) {
       Token operator = _previous();
       Expr right = _term();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -191,9 +256,13 @@ class Parser {
   Expr _term() {
     Expr expr = _factor();
 
-    while (_match([TokenType.minus, TokenType.plus])) {
+    while (_match([
+      TokenType.minus,
+      TokenType.plus,
+    ])) {
       Token operator = _previous();
       Expr right = _factor();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -203,9 +272,14 @@ class Parser {
   Expr _factor() {
     Expr expr = _unary();
 
-    while (_match([TokenType.slash, TokenType.star, TokenType.percent])) {
+    while (_match([
+      TokenType.slash,
+      TokenType.star,
+      TokenType.percent,
+    ])) {
       Token operator = _previous();
       Expr right = _unary();
+
       expr = Binary(expr, operator, right);
     }
 
@@ -213,9 +287,13 @@ class Parser {
   }
 
   Expr _unary() {
-    if (_match([TokenType.bang, TokenType.minus])) {
+    if (_match([
+      TokenType.bang,
+      TokenType.minus,
+    ])) {
       Token operator = _previous();
       Expr right = _unary();
+
       return Unary(operator, right);
     }
 
@@ -226,9 +304,11 @@ class Parser {
     if (_match([TokenType.boolean])) {
       return Literal(_previous().literal);
     }
+
     if (_match([TokenType.nil])) {
       return Literal(null);
     }
+
     if (_match([
       TokenType.number,
       TokenType.string,
@@ -241,16 +321,26 @@ class Parser {
     ])) {
       return Literal(_previous().literal);
     }
+
     if (_match([TokenType.identifier])) {
       return Variable(_previous());
     }
+
     if (_match([TokenType.leftParen])) {
       Expr expr = _expression();
-      _consume(TokenType.rightParen, "Expect ')' after expression.");
+
+      _consume(
+        TokenType.rightParen,
+        "Expect ')' after expression.",
+      );
+
       return Grouping(expr);
     }
 
-    throw _error(_peek(), "Expect expression.");
+    throw _error(
+      _peek(),
+      "Expect expression.",
+    );
   }
 
   // --- Parser Helpers & Error Recovery ---
@@ -262,25 +352,46 @@ class Parser {
         return true;
       }
     }
+
     return false;
   }
 
   Token _consume(TokenType type, String message) {
-    if (_check(type)) return _advance();
+    if (_check(type)) {
+      return _advance();
+    }
+
     throw _error(_peek(), message);
   }
 
   bool _check(TokenType type) {
-    if (_isAtEnd()) return false;
+    if (_isAtEnd()) {
+      return false;
+    }
+
     return _peek().type == type;
   }
 
   Token _advance() {
-    if (!_isAtEnd()) _current++;
+    if (!_isAtEnd()) {
+      _current++;
+    }
+
     return _previous();
   }
 
-  bool _isAtEnd() => _peek().type == TokenType.eof;
+  bool _isAtEnd() {
+    if (_peek().type == TokenType.eof) {
+      return true;
+    }
+
+    // Expression parsing must stop when the next line is reached.
+    if (_expressionLine != null && _peek().line > _expressionLine!) {
+      return true;
+    }
+
+    return false;
+  }
 
   Token _peek() => tokens[_current];
 
@@ -288,12 +399,17 @@ class Parser {
 
   _ParseError _error(Token token, String message) {
     hadError = true;
+
     if (token.type == TokenType.eof) {
-      stderr.writeln("[line ${token.line}] Error at end: $message");
+      stderr.writeln(
+        "[line ${token.line}] Error at end: $message",
+      );
     } else {
-      stderr
-          .writeln("[line ${token.line}] Error at '${token.lexeme}': $message");
+      stderr.writeln(
+        "[line ${token.line}] Error at '${token.lexeme}': $message",
+      );
     }
+
     return _ParseError();
   }
 
@@ -301,7 +417,9 @@ class Parser {
     _advance();
 
     while (!_isAtEnd()) {
-      if (_previous().type == TokenType.semicolon) return;
+      if (_previous().type == TokenType.semicolon) {
+        return;
+      }
 
       switch (_peek().type) {
         case TokenType.keywordLet:
