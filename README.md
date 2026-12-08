@@ -142,7 +142,11 @@ Additional punctuation and timeline operators:
 ## Whitespace and termination
 
 - Whitespace significant: No. Spaces and tabs are discarded; newlines are tracked for line numbers and are not emitted as tokens.
+<<<<<<< HEAD
 - Statement terminator: `;` (`SEMICOLON`) in full statements (`let`, `dump`, `return`, expression statements); in Lab 2 and Lab 3 expression files, each expression is evaluated per line/statement.
+=======
+- Statement terminator: `;` (`SEMICOLON`) in full statements (`let`, `dump`, expression statements); in Lab 2 and Lab 3 expression files, each expression is evaluated per line/statement.
+>>>>>>> feat/context-core
 - Block delimiters: Curly braces `{` and `}`.
 - Grouping delimiters: Parentheses `(` and `)`.
 
@@ -159,6 +163,7 @@ Each token prints on its own line with its enum `type`, exact source `lexeme`, p
 ```text
 program        → declaration* EOF ;
 
+<<<<<<< HEAD
 declaration    → funDecl
                | varDecl
                | statement ;
@@ -193,6 +198,28 @@ assignment     → IDENTIFIER "=" assignment
 
 logicalOr      → logicalAnd ( "||" logicalAnd )* ;
 
+=======
+declaration    → varDecl
+               | statement ;
+
+varDecl        → "let" IDENTIFIER ( "=" expression )? ";" ;
+
+statement      → exprStmt
+               | dumpStmt
+               | block ;
+
+exprStmt       → expression ";" ;
+dumpStmt       → "dump" expression ";" ;
+block          → "{" declaration* "}" ;
+
+expression     → assignment ;
+
+assignment     → IDENTIFIER "=" assignment
+               | logicalOr ;
+
+logicalOr      → logicalAnd ( "||" logicalAnd )* ;
+
+>>>>>>> feat/context-core
 logicalAnd     → equality ( "&&" equality )* ;
 
 equality       → comparison ( ( "!=" | "==" ) comparison )* ;
@@ -203,10 +230,14 @@ term           → factor ( ( "-" | "+" ) factor )* ;
 
 factor         → unary ( ( "/" | "*" | "%" ) unary )* ;
 
+<<<<<<< HEAD
 unary          → ( "!" | "-" ) unary | call ;
 
 call           → primary ( "(" arguments? ")" )* ;
 arguments      → expression ( "," expression )* ;
+=======
+unary          → ( "!" | "-" ) unary | primary ;
+>>>>>>> feat/context-core
 
 primary        → BOOLEAN
                | "nil"
@@ -270,9 +301,15 @@ Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and eve
 
 ### Scope and bindings
 
+<<<<<<< HEAD
 - Redeclaration in the same scope: Allowed; re-executing `let x = ...;` or `def f(...) { ... }` in the same `Environment` overwrites the existing binding in that scope.
 - Uninitialized variable holds: `nil` (`null`) when declared without an initializer (`let x;`).
 - Shadowing: Allowed; declaring `let x = ...;` inside an inner `{ ... }` block or function body creates a local binding that shadows outer scopes without mutating them, and is discarded upon exiting the block. Assigning `x = ...;` without `let` walks up the enclosing scope chain and mutates the nearest matching binding.
+=======
+- Redeclaration in the same scope: Allowed; re-executing `let x = ...;` in the same `Environment` overwrites the existing binding for `x` in that scope.
+- Uninitialized variable holds: `nil` (`null`) when declared without an initializer (`let x;`).
+- Shadowing: Allowed; declaring `let x = ...;` inside an inner `{ ... }` block creates a local binding that shadows outer scopes without mutating them, and is discarded upon exiting the block. Assigning `x = ...;` without `let` walks up the enclosing scope chain and mutates the nearest matching binding.
+>>>>>>> feat/context-core
 - Undefined name: Runtime error with exit code `70` (`Undefined variable '<name>'.`) when reading or assigning to an undeclared variable. Invalid assignment targets (e.g., `1 + 2 = 3;`) fail at parse time with exit code `65` (`Invalid assignment target.`).
 
 ### Control flow and functions
@@ -297,7 +334,11 @@ Message format:
 
 ```text
 [line 1] Error: Unexpected character '@'.
+<<<<<<< HEAD
 [line 2] Runtime error: Expected 2 arguments but got 1.
+=======
+[line 2] Runtime error: Undefined variable 'missingVar'.
+>>>>>>> feat/context-core
 ```
 
 | Failure       | Exit code |
@@ -318,9 +359,14 @@ Message format:
 
 - **`tests/lab1`:** 11 sidecar test cases verifying keywords, identifiers, operators, numeric/duration/angle/hex literals, property binding (`:`), relative offsets (`@+`, `@-`), comments, multiline tracking, and lexical errors.
 - **`tests/lab2`:** 11 sidecar test cases verifying operator precedence, associativity, unary operators, grouping, Smooth33 literals, and syntax error recovery.
+<<<<<<< HEAD
 - **`tests/lab3`:** Inline test cases verifying literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, truthiness with `!`, grouping, division by zero, type mismatch runtime errors, and static error exit codes.
 - **`tests/lab4`:** Inline test cases verifying `let` declarations (initialized and uninitialized `nil`), variable lookup, right-associative assignment (`=`), `dump` output formatting, `{ ... }` block lexical scoping, shadowing, outer-variable mutation, invalid assignment target syntax errors (`exit 65`), and undefined variable runtime errors (`exit 70`).
 - **`tests/lab5`:** Inline test cases verifying `if`/`else` branching and dangling-`else` binding, `while` and `for` loops, short-circuit `&&`/`||`, `def` function declarations and recursion, lexical closures, `return` unwinding and implicit `nil` returns, native `clock()`, top-level `return` static errors (`exit 65`), and non-callable/arity-mismatch runtime errors (`exit 70`).
+=======
+- **`tests/lab3`:** 14 inline test cases covering literal evaluation, arithmetic precedence, string concatenation, comparisons, cross-type equality, logical NOT and truthiness, short-circuit evaluation of `&&` and `||`, grouping, runtime errors, and static errors.
+- **`tests/lab4`:** Inline test cases verifying `let` declarations (initialized and uninitialized `nil`), variable lookup, right-associative assignment (`=`), `dump` output formatting, `{ ... }` block lexical scoping, shadowing, outer-variable mutation, invalid assignment target syntax errors (`exit 65`), and undefined variable runtime errors (`exit 70`).
+>>>>>>> feat/context-core
 
 Run locally with:
 
@@ -331,12 +377,16 @@ python3 run_tests.py tests/lab1
 python3 run_tests.py tests/lab2
 python3 run_tests.py tests/lab3
 python3 run_tests.py tests/lab4
+<<<<<<< HEAD
 python3 run_tests.py tests/lab5
+=======
+>>>>>>> feat/context-core
 ```
 
 ## Sample code
 
 ```text
+<<<<<<< HEAD
 // Closures, recursion, and control flow in Smooth33
 def makeFrameCounter(start) {
   let count = start;
@@ -358,27 +408,65 @@ for (let i = 0; i < 3; i = i + 1) {
 }
 
 dump fib(6);
+=======
+// Global declarations and state mutation
+let frames = 24;
+let label = "intro";
+let uninit;
+
+dump uninit;
+dump label + " @ " + "24f";
+
+{
+  // Inner lexical block: shadow `label` and mutate outer `frames`
+  let label = "outro";
+  frames = frames + 6;
+  dump label;
+  dump frames;
+}
+
+dump label;
+dump frames;
+>>>>>>> feat/context-core
 ```
 
 Output:
 
 ```text
+<<<<<<< HEAD
 1
 2
 3
 8
+=======
+nil
+intro @ 24f
+outro
+30
+intro
+30
+>>>>>>> feat/context-core
 ```
 
 ## Design rationale
 
 Smooth33 uses a timeline-first model with dedicated literals (`30f`, `2.5s`, `180deg`, `#FF5733`) because procedural animation depends directly on frame counts, time durations, angles, and colors. Encoding these as first-class literals prevents unit confusion in scene descriptions.
 
+<<<<<<< HEAD
 For runtime evaluation in Dart, `Object?` provides uniform value storage across both `ExprVisitor` and `StmtVisitor` while allowing direct `is double`, `is String`, `is bool`, and `is S33Callable` checks without boxing overhead for standard primitives. Separating `parseStatements()` from `parseExpressions()` preserves backward compatibility with the standalone expression evaluation mode (`--eval`) from Lab 3 while supporting full semicolon-terminated statement programs (`./run <file>`) in Labs 4 and 5. Desugaring `for` loops into `BlockStmt` and `WhileStmt` nodes keeps the interpreter's execution engine small and consistent, while unwinding `return` statements via a dedicated `ReturnException` cleanly exits arbitrarily nested blocks and loops inside a function without complex boolean flags on every visitor method.
 
 ## Known limitations
 
 - Domain-specific animation constructs (`object`, `behavior`, `sequence`, `at`, `bind`, `spawn`, `->`) are tokenized by the scanner but do not yet have statement/runtime execution semantics.
 - Static variable resolution pass (detecting unused variables or resolving lexical scope depth ahead of runtime) is not yet implemented; variable lookup walks the `Environment` parent chain dynamically.
+=======
+For runtime evaluation in Dart, `Object?` provides uniform value storage across both `ExprVisitor` and `StmtVisitor` while allowing direct `is double`, `is String`, and `is bool` checks without boxing overhead for standard primitives. Separating `parseStatements()` from `parseExpressions()` preserves backward compatibility with the standalone expression evaluation mode (`--eval`) from Lab 3 while supporting full semicolon-terminated statement programs (`./run <file>`) in Lab 4. Lexical scoping is modeled with linked `Environment` maps so inner blocks cleanly shadow outer declarations while still permitting controlled mutation of enclosing scene state.
+
+## Known limitations
+
+- Control flow (`if`, `else`, `while`, `for`), user-defined functions (`def`, `return`), closures, and native functions are not yet implemented (scheduled for Lab 5).
+- Domain-specific animation constructs (`object`, `behavior`, `sequence`, `at`, `bind`, `spawn`, `->`) are tokenized by the scanner but do not yet have statement/runtime execution semantics.
+>>>>>>> feat/context-core
 - Blender Python code generation / live scene execution backend is not yet connected.
 
 ## Changelog
@@ -389,4 +477,7 @@ For runtime evaluation in Dart, `Object?` provides uniform value storage across 
 | Lab 2    | Implemented recursive-descent expression parsing with operator precedence, associativity, unary operators, grouping, Smooth33 literals, and AST printing (`--parse`).                                                  |
 | Lab 3    | Added expression evaluation (`--eval`), `Object?` runtime value representation, value printing rules, Lox-style truthiness, left-to-right operand evaluation, runtime type checks, and exit code `70` error reporting. |
 | Lab 4    | Added statement execution (`./run <file>`), `StmtVisitor`, `let` variable declarations, `=` assignment, `dump` output statements, `{ ... }` lexical block scoping via `Environment`, and stateful REPL execution.      |
+<<<<<<< HEAD
 | Lab 5    | Added `if`/`else`, `while`, and desugared `for` control flow, first-class `def` functions with lexical closures, `return` unwinding (plus top-level `return` static check), `Call` expressions, and native `clock()`.  |
+=======
+>>>>>>> feat/context-core

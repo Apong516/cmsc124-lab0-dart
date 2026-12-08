@@ -1,0 +1,8 @@
+5 + 3             // expect: 8
+10 - 4            // expect: 6
+3 * 4             // expect: 12
+20 / 5            // expect: 4
+10 % 3            // expect: 1
+2 + 3 * 4         // expect: 14
+(2 + 3) * 4       // expect: 20
+10 - 3 - 2        // expect: 5
