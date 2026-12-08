@@ -14,13 +14,22 @@ class Parser {
 
   bool get hadError => _hadError;
 
+
   Expr? parse() {
     try {
-      return _expression();
+      Expr expr = _expression();
+
+      // Make sure the entire expression was consumed.
+      if (!_isAtEnd()) {
+        throw _error(_peek(), "Expect end of expression.");
+      }
+
+      return expr;
     } catch (error) {
       return null;
     }
   }
+
 
   List<Expr> parseExpressions() {
     List<Expr> expressions = [];
