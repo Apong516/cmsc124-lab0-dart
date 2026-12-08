@@ -1,0 +1,10 @@
+5 == 5          // expect: true
+5 != 3          // expect: true
+5 == 3          // expect: false
+"hello" == "hello"  // expect: true
+"hello" != "world"  // expect: true
+true == true    // expect: true
+nil == nil      // expect: true
+5 == "5"        // expect: false
+true == 1       // expect: false
+nil == false    // expect: false

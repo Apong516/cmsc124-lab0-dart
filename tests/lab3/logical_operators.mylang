@@ -1,0 +1,4 @@
+false && (1 / 0 == 0) // expect: false
+true || (1 / 0 == 0)  // expect: true
+true && true          // expect: true
+false || true         // expect: true
