@@ -291,7 +291,7 @@ Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and eve
 
 ### Operator semantics
 
-- **Evaluation order:** All binary operators evaluate their left operand completely before evaluating their right operand (left-to-right). Function calls evaluate the callee expression first, then each argument left-to-right before invoking the callable.
+- **Evaluation order:** Non-logical binary operators evaluate their left operand before their right operand (left-to-right). Logical `&&` and `||` use short-circuit evaluation. Function calls evaluate the callee first, followed by arguments from left to right.
 - **Arithmetic (`-`, `*`, `/`, `%`):** Require both operands to be numbers (`double`); otherwise a runtime error is raised. Unary `-` requires a single number operand.
 - **`+` on strings and numbers:** Overloaded to add two numbers (`double + double`) or concatenate two strings (`String + String`). Passing one number and one string (e.g., `"a" + 1`) raises a runtime error (no implicit string coercion).
 - **Mixed types:** Arithmetic and comparison across mismatched types (such as `"a" - 1` or `"a" < 2`) raise a runtime error.
@@ -325,6 +325,7 @@ Smooth33 follows a minimal boolean rule: **`false` and `nil` are falsey, and eve
 | Name    | Arguments | Returns  | Notes                                                                    |
 | ------- | --------- | -------- | ------------------------------------------------------------------------ |
 | `clock` | `0`       | `double` | Returns the current Unix timestamp in seconds (`milliseconds / 1000.0`). |
+| `str`   | `1`       | `String` | Converts the supplied value to its string representation.                |
 
 ## Errors and diagnostics
 
@@ -464,7 +465,6 @@ For runtime evaluation in Dart, `Object?` provides uniform value storage across 
 
 ## Known limitations
 
-- Control flow (`if`, `else`, `while`, `for`), user-defined functions (`def`, `return`), closures, and native functions are not yet implemented (scheduled for Lab 5).
 - Domain-specific animation constructs (`object`, `behavior`, `sequence`, `at`, `bind`, `spawn`, `->`) are tokenized by the scanner but do not yet have statement/runtime execution semantics.
 >>>>>>> feat/context-core
 - Blender Python code generation / live scene execution backend is not yet connected.
@@ -478,6 +478,6 @@ For runtime evaluation in Dart, `Object?` provides uniform value storage across 
 | Lab 3    | Added expression evaluation (`--eval`), `Object?` runtime value representation, value printing rules, Lox-style truthiness, left-to-right operand evaluation, runtime type checks, and exit code `70` error reporting. |
 | Lab 4    | Added statement execution (`./run <file>`), `StmtVisitor`, `let` variable declarations, `=` assignment, `dump` output statements, `{ ... }` lexical block scoping via `Environment`, and stateful REPL execution.      |
 <<<<<<< HEAD
-| Lab 5    | Added `if`/`else`, `while`, and desugared `for` control flow, first-class `def` functions with lexical closures, `return` unwinding (plus top-level `return` static check), `Call` expressions, and native `clock()`.  |
+| Lab 5 | Added `if`/`else`, `while`, and desugared `for` control flow; first-class `def` functions with lexical closures, recursion, mutual recursion, and higher-order function support; `return` unwinding with top-level `return` validation; `Call` expressions; and native `clock()` and `str()` functions. |
 =======
 >>>>>>> feat/context-core
