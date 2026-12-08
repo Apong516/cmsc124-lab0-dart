@@ -1,0 +1,8 @@
+dump str(123);
+dump str(true);
+dump str("Smooth33");
+dump clock() > 0;
+// expect: 123
+// expect: true
+// expect: Smooth33
+// expect: true

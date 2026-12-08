@@ -32,6 +32,7 @@ class Scanner {
     'in': TokenType.keywordIn,
     'def': TokenType.keywordDef,
     'let': TokenType.keywordLet,
+    'return': TokenType.keywordReturn,
 
     // Animation & Motion Keywords
     'move': TokenType.keywordMove,

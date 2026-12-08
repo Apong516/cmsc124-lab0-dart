@@ -1,0 +1,21 @@
+def isEven(n) {
+  if (n == 0) {
+    return true;
+  }
+
+  return isOdd(n - 1);
+}
+
+def isOdd(n) {
+  if (n == 0) {
+    return false;
+  }
+
+  return isEven(n - 1);
+}
+
+dump isEven(4);
+dump isOdd(5);
+
+// expect: true
+// expect: true

@@ -1,0 +1,20 @@
+def check(number) {
+  if (number > 0) {
+    return "positive";
+  } else {
+    return "not positive";
+  }
+}
+
+dump check(5);
+dump check(-3);
+
+if (true) {
+  dump "true branch";
+} else {
+  dump "false branch";
+}
+
+// expect: positive
+// expect: not positive
+// expect: true branch

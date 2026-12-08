@@ -31,6 +31,20 @@ class _ClockNative implements S33Callable {
   String toString() => '<native fn>';
 }
 
+/// Built-in native str() function converting a value to a string.
+class _StringNative implements S33Callable {
+  @override
+  int get arity => 1;
+
+  @override
+  Object? call(Interpreter interpreter, List<Object?> arguments) {
+    return interpreter.stringify(arguments[0]);
+  }
+
+  @override
+  String toString() => '<native fn>';
+}
+
 /// User-defined `def` function with lexical closure capture.
 class S33Function implements S33Callable {
   final FunctionStmt _declaration;
@@ -68,6 +82,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   Interpreter() {
     _environment = globals;
     globals.define('clock', _ClockNative());
+    globals.define('str', _StringNative());
   }
 
   /// Public entry point to execute a list of statements (Lab 4 & Lab 5).

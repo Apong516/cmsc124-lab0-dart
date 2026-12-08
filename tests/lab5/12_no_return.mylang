@@ -1,0 +1,9 @@
+def greet() {
+  dump "Hello";
+}
+
+let result = greet();
+dump result;
+
+// expect: Hello
+// expect: nil
