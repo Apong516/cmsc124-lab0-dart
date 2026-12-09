@@ -1,0 +1,17 @@
+let i = 0;
+
+while (i < 3) {
+  dump i;
+  i = i + 1;
+}
+
+for (let j = 1; j <= 3; j = j + 1) {
+  dump j;
+}
+
+// expect: 0
+// expect: 1
+// expect: 2
+// expect: 1
+// expect: 2
+// expect: 3

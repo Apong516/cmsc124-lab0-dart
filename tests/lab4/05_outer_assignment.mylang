@@ -1,0 +1,6 @@
+let count = 10;
+{
+  count = 50;
+}
+dump count;
+// expect: 50

@@ -65,6 +65,7 @@ enum TokenType {
   keywordIn,
   keywordDef,
   keywordLet,
+  keywordReturn,
 
   // Animation & Motion Keywords
   keywordMove,

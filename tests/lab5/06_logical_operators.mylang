@@ -1,0 +1,19 @@
+dump true && true;
+dump true && false;
+dump false || true;
+dump false || false;
+
+def shouldNotRun() {
+  dump "ERROR: evaluated";
+  return true;
+}
+
+dump false && shouldNotRun();
+dump true || shouldNotRun();
+
+// expect: true
+// expect: false
+// expect: true
+// expect: false
+// expect: false
+// expect: true

@@ -1,0 +1,20 @@
+def greet() {
+  dump "Hello";
+}
+
+def getNumber() {
+  return 42;
+}
+
+def multiply(a, b) {
+  return a * b;
+}
+
+greet();
+dump getNumber();
+dump multiply(3, 4);
+dump multiply(5, 6);
+// expect: Hello
+// expect: 42
+// expect: 12
+// expect: 30

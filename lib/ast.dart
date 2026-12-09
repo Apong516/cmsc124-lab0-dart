@@ -6,10 +6,23 @@ abstract class Expr {
 }
 
 abstract class ExprVisitor<R> {
+  R visitAssignExpr(Assign expr);
   R visitBinaryExpr(Binary expr);
+  R visitCallExpr(Call expr);
   R visitGroupingExpr(Grouping expr);
   R visitLiteralExpr(Literal expr);
   R visitUnaryExpr(Unary expr);
+  R visitVariableExpr(Variable expr);
+}
+
+class Assign extends Expr {
+  final Token name;
+  final Expr value;
+
+  Assign(this.name, this.value);
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) => visitor.visitAssignExpr(this);
 }
 
 class Binary extends Expr {
@@ -21,6 +34,17 @@ class Binary extends Expr {
 
   @override
   R accept<R>(ExprVisitor<R> visitor) => visitor.visitBinaryExpr(this);
+}
+
+class Call extends Expr {
+  final Expr callee;
+  final Token paren;
+  final List<Expr> arguments;
+
+  Call(this.callee, this.paren, this.arguments);
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) => visitor.visitCallExpr(this);
 }
 
 class Grouping extends Expr {
@@ -49,4 +73,13 @@ class Unary extends Expr {
 
   @override
   R accept<R>(ExprVisitor<R> visitor) => visitor.visitUnaryExpr(this);
+}
+
+class Variable extends Expr {
+  final Token name;
+
+  Variable(this.name);
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) => visitor.visitVariableExpr(this);
 }

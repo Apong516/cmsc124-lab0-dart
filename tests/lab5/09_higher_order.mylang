@@ -1,0 +1,11 @@
+def double(n) {
+  return n * 2;
+}
+
+def applyOperation(operation, value) {
+  return operation(value);
+}
+
+dump applyOperation(double, 5);
+
+// expect: 10

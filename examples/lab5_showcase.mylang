@@ -1,0 +1,47 @@
+
+ // Smooth33 Lab 5 Showcase
+ // Demonstrates functions, closures, recursion, loops, and native functions.
+
+def makeCounter(start) {
+  let count = start;
+
+  def next() {
+    count = count + 1;
+    return count;
+  }
+
+  return next;
+}
+
+def factorial(n) {
+  if (n <= 1) {
+    return 1;
+  }
+
+  return n * factorial(n - 1);
+}
+
+def isPositive(n) {
+  return n > 0;
+}
+
+// Closure demonstration
+let counter = makeCounter(0);
+dump counter();
+dump counter();
+dump counter();
+
+// Recursive function
+dump factorial(5);
+
+// Loop demonstration
+for (let i = 1; i <= 3; i = i + 1) {
+  dump i;
+}
+
+// Logical operators
+dump isPositive(10) && true;
+
+// Native functions
+dump str(123);
+dump clock();

@@ -32,6 +32,7 @@ class Scanner {
     'in': TokenType.keywordIn,
     'def': TokenType.keywordDef,
     'let': TokenType.keywordLet,
+    'return': TokenType.keywordReturn,
 
     // Animation & Motion Keywords
     'move': TokenType.keywordMove,
@@ -298,9 +299,7 @@ class Scanner {
     }
 
     // Angle degree: 180deg or 90.5deg
-    if (_peek() == 'd' &&
-        _peekNext() == 'e' &&
-        _peekAfterNext() == 'g') {
+    if (_peek() == 'd' && _peekNext() == 'e' && _peekAfterNext() == 'g') {
       _advance(); // d
       _advance(); // e
       _advance(); // g
@@ -311,9 +310,7 @@ class Scanner {
     }
 
     // Angle radian: 3.14rad
-    if (_peek() == 'r' &&
-        _peekNext() == 'a' &&
-        _peekAfterNext() == 'd') {
+    if (_peek() == 'r' && _peekNext() == 'a' && _peekAfterNext() == 'd') {
       _advance(); // r
       _advance(); // a
       _advance(); // d

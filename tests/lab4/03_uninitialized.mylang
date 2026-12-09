@@ -1,0 +1,3 @@
+let value;
+dump value;
+// expect: nil

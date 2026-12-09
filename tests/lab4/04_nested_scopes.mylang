@@ -1,0 +1,8 @@
+let number = 10;
+{
+  let number = 20;
+  dump number;
+}
+dump number;
+// expect: 20
+// expect: 10

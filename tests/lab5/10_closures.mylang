@@ -1,0 +1,16 @@
+def makeMultiplier(factor) {
+  def multiply(number) {
+    return number * factor;
+  }
+
+  return multiply;
+}
+
+let triple = makeMultiplier(3);
+let double = makeMultiplier(2);
+
+dump triple(5);
+dump double(5);
+
+// expect: 15
+// expect: 10

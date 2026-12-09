@@ -1,0 +1,4 @@
+"Hello" + " World"       // expect: Hello World
+"CMSC " + "124"          // expect: CMSC 124
+"" + "Smooth33"          // expect: Smooth33
+"a" + "b" + "c"          // expect: abc
